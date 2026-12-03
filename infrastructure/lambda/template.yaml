@@ -132,14 +132,26 @@ Conditions:
   IsCredentialIssuer: !Equals
     - !Ref IsCredentialIssuer
     - "true"
+  IsSpokeVpcAccount: !Or
+    - !Equals [!Ref AWS::AccountId, "562670266496"] # check-dev
+    - !Equals [!Ref AWS::AccountId, "233812152557"] # check-build
+    - !Equals [!Ref AWS::AccountId, "210034536979"] # check-staging
+    - !Equals [!Ref AWS::AccountId, "488209198322"] # check-int
+    - !Equals [!Ref AWS::AccountId, "239207391607"] # check-prod
 
 Globals:
   Function:
     VpcConfig:
       SecurityGroupIds: !If
         - IsDevPlatformDeploy
-        - [Fn::ImportValue: !Sub "${VpcStackNameOverride}-AWSServicesEndpointSecurityGroupId"]
-        - [Fn::ImportValue: !Sub "${VpcStackNameOverride}-LambdaSecurityGroup"]
+        - !If
+          - IsSpokeVpcAccount
+          - [Fn::ImportValue: "spoke-vpc-AWSServicesEndpointSecurityGroupId"]
+          - [Fn::ImportValue: !Sub "${VpcStackNameOverride}-AWSServicesEndpointSecurityGroupId"]
+        - !If
+          - IsSpokeVpcAccount
+          - [Fn::ImportValue: "spoke-vpc-LambdaSecurityGroup"]
+          - [Fn::ImportValue: !Sub "${VpcStackNameOverride}-LambdaSecurityGroup"]
     PermissionsBoundary: !If
       - UsePermissionsBoundary
       - !Ref PermissionsBoundary
@@ -868,11 +880,25 @@ Resources:
       VpcConfig:
         SubnetIds: !If
           - IsDevPlatformDeploy
-          - [
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdA",
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdB",
-            ]
-          - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdC",
+              ]
+            - [
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdA",
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdB",
+              ]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
       Environment:
         Variables:
           POWERTOOLS_SERVICE_NAME: !Sub "${CriIdentifier}-session"
@@ -1033,11 +1059,25 @@ Resources:
       VpcConfig:
         SubnetIds: !If
           - IsDevPlatformDeploy
-          - [
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdA",
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdB",
-            ]
-          - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdC",
+              ]
+            - [
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdA",
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdB",
+              ]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
       Environment:
         Variables:
           POWERTOOLS_SERVICE_NAME: !Sub "${CriIdentifier}-sessionTS"
@@ -1174,11 +1214,25 @@ Resources:
       VpcConfig:
         SubnetIds: !If
           - IsDevPlatformDeploy
-          - [
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdA",
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdB",
-            ]
-          - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - [
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdA",
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdB",
+              ]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
       Environment:
         Variables:
           POWERTOOLS_SERVICE_NAME: !Sub "${CriIdentifier}-authorization"
@@ -1289,11 +1343,25 @@ Resources:
       VpcConfig:
         SubnetIds: !If
           - IsDevPlatformDeploy
-          - [
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdA",
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdB",
-            ]
-          - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - [
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdA",
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdB",
+              ]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
       Environment:
         Variables:
           POWERTOOLS_SERVICE_NAME: !Sub "${CriIdentifier}-authorizationTS"
@@ -1405,11 +1473,25 @@ Resources:
       VpcConfig:
         SubnetIds: !If
           - IsDevPlatformDeploy
-          - [
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdA",
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdB",
-            ]
-          - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdC",
+              ]
+            - [
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdA",
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdB",
+              ]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
       Environment:
         Variables:
           POWERTOOLS_SERVICE_NAME: !Sub "${CriIdentifier}-access-token"
@@ -1521,11 +1603,25 @@ Resources:
       VpcConfig:
         SubnetIds: !If
           - IsDevPlatformDeploy
-          - [
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdA",
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdB",
-            ]
-          - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-ProtectedSubnetIdC",
+              ]
+            - [
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdA",
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-ProtectedSubnetIdB",
+              ]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
       Environment:
         Variables:
           POWERTOOLS_SERVICE_NAME: !Sub "${CriIdentifier}-access-token-2"
@@ -2361,11 +2457,25 @@ Resources:
       VpcConfig:
         SubnetIds: !If
           - IsDevPlatformDeploy
-          - [
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdA",
-              Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdB",
-            ]
-          - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - [
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdA",
+                Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnetIdB",
+              ]
+          - !If
+            - IsSpokeVpcAccount
+            - [
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdA",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdB",
+                Fn::ImportValue: "spoke-vpc-PrivateSubnetIdC",
+              ]
+            - !Split [",", Fn::ImportValue: !Sub "${VpcStackNameOverride}-PrivateSubnets"]
       Environment:
         Variables:
           POWERTOOLS_SERVICE_NAME: !Sub "${CriIdentifier}-create-auth-code"
