@@ -118,10 +118,6 @@ Conditions:
       - Fn::Equals:
           - !Ref PermissionsBoundary
           - "none"
-  IsCSLSDisabled: !Condition IsProdLikeEnvironment
-  UseNewCSLSDestinationArn: !Or
-    - !Equals [!Ref CriIdentifier, "di-ipv-cri-kbv-hmrc-api"]
-    - !Equals [!Ref CriIdentifier, "di-ipv-cri-check-hmrc-api"]
   UseCanaryDeploymentAlarms: !Not [ !Equals [ !Ref LambdaDeploymentPreference, AllAtOnce ]]
   UseCustomerManagedKey: !Equals
     - !FindInMap [CustomerManagedKey, !Ref "CriIdentifier", useCMK]
@@ -973,17 +969,6 @@ Resources:
       LogGroupName: !Sub "/aws/lambda/${SessionFunction}"
       RetentionInDays: 365
 
-  SessionFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsCSLSDisabled
-    Properties:
-      DestinationArn: !If
-        - UseNewCSLSDestinationArn
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython-2"
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref SessionFunctionLogGroup
-
   SessionFunctionLambdaErrors:
     Type: AWS::CloudWatch::Alarm
     Condition: UseCanaryDeploymentAlarms
@@ -1157,17 +1142,6 @@ Resources:
     Properties:
       LogGroupName: !Sub "/aws/lambda/${SessionFunctionTS}"
       RetentionInDays: 365
-
-  SessionFunctionLogGroupSubscriptionFilterCSLSTS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsCSLSDisabled
-    Properties:
-      DestinationArn: !If
-        - UseNewCSLSDestinationArn
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython-2"
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref SessionFunctionTSLogGroup
 
   SessionFunctionTSLambdaErrors:
     Type: AWS::CloudWatch::Alarm
@@ -1405,28 +1379,6 @@ Resources:
     Properties:
       LogGroupName: !Sub "/aws/lambda/${AuthorizationFunctionTS}"
       RetentionInDays: 365
-
-  AuthorizationFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsCSLSDisabled
-    Properties:
-      DestinationArn: !If
-        - UseNewCSLSDestinationArn
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython-2"
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref AuthorizationFunctionLogGroup
-
-  AuthorizationFunctionLogGroupSubscriptionFilterCSLSTS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsCSLSDisabled
-    Properties:
-      DestinationArn: !If
-        - UseNewCSLSDestinationArn
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython-2"
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref AuthorizationFunctionTSLogGroup
 
   AuthorizationFunctionTSLambdaErrors:
     Type: AWS::CloudWatch::Alarm
@@ -1694,28 +1646,6 @@ Resources:
     Properties:
       LogGroupName: !Sub "/aws/lambda/${AccessTokenFunction}"
       RetentionInDays: 365
-
-  AccessTokenFunctionLogGroupSubscriptionFilterCSLS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsCSLSDisabled
-    Properties:
-      DestinationArn: !If
-        - UseNewCSLSDestinationArn
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython-2"
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref AccessTokenFunctionLogGroup
-
-  AccessTokenFunctionLogGroupSubscriptionFilterCSLSTS:
-    Type: AWS::Logs::SubscriptionFilter
-    Condition: IsCSLSDisabled
-    Properties:
-      DestinationArn: !If
-        - UseNewCSLSDestinationArn
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython-2"
-        - "arn:aws:logs:eu-west-2:885513274347:destination:csls_cw_logs_destination_prodpython"
-      FilterPattern: ""
-      LogGroupName: !Ref AccessTokenTSFunctionLogGroup
 
   AccessTokenFunctionTSLambdaErrors:
     Type: AWS::CloudWatch::Alarm
