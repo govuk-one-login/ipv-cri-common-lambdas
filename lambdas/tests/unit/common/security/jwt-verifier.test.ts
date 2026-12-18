@@ -3,7 +3,7 @@ import { Logger } from "@aws-lambda-powertools/logger";
 import { JwtVerifier, JwtVerifierFactory } from "../../../../src/common/security/jwt-verifier";
 import { JwtVerificationConfig } from "../../../../src/types/jwt-verification-config";
 import * as jose from "jose";
-import { importJWK, JWTHeaderParameters, jwtVerify } from "jose";
+import { JWTHeaderParameters, jwtVerify } from "jose";
 
 vi.mock("jose", () => ({
     importJWK: vi.fn(),
@@ -15,9 +15,6 @@ describe("jwt-verifier", () => {
     let logger: Logger;
     let jwtVerifier: JwtVerifier;
     let jwtVerifierConfig: JwtVerificationConfig;
-
-    let publicKey: Uint8Array;
-    let signingPublicJwk: jose.JWK;
 
     const MOCK_JWKS = {
         keys: [
@@ -56,8 +53,6 @@ describe("jwt-verifier", () => {
             info: vi.fn(),
         } as unknown as Logger;
 
-        publicKey = new Uint8Array([3, 101, 120, 26, 14, 184, 5, 99, 172, 149]);
-
         jwtVerifierConfig = {
             publicSigningJwk: "publicSigningJwk",
             jwtSigningAlgorithm: "ES256",
@@ -65,14 +60,6 @@ describe("jwt-verifier", () => {
         };
 
         jwtVerifier = new JwtVerifier(jwtVerifierConfig, logger as Logger);
-
-        signingPublicJwk = {
-            alg: "ES256",
-            kty: "kty",
-            use: "use",
-            x: "x",
-            y: "y",
-        };
     });
 
     afterEach(() => {
@@ -81,34 +68,20 @@ describe("jwt-verifier", () => {
     });
 
     it("should succeed with a JWT that has signing key and mandatory claims", async () => {
-        const encodedJwt = Buffer.from("example.encoded.jwt");
-
         (global.fetch as Mock).mockResolvedValueOnce({
             headers: {
                 get: vi.fn().mockReturnValue("max-age=300"),
             },
-            json: vi.fn().mockResolvedValueOnce(encodedJwt),
+            json: vi.fn().mockResolvedValueOnce(MOCK_JWKS),
             status: 200,
             ok: true,
         });
 
-        vi.spyOn(global.Buffer, "from").mockReturnValueOnce(encodedJwt);
-        vi.spyOn(global.JSON, "parse").mockReturnValueOnce(signingPublicJwk);
-
-        const importJWKMock = importJWK as MockedFunction<typeof importJWK>;
-        const jwtVerifyMock = jwtVerify as MockedFunction<typeof jwtVerify>;
-        const mandatoryClaims = new Set(["iss", "sub"]);
-        const expectedClaimValues = new Map([
-            ["iss", "some-issuer"],
-            ["sub", "some-subject"],
-            ["aud", "some-audience"],
-        ]);
         const jwtPayload = {
             iss: "some-issuer",
             sub: "some-subject",
             aud: "some-audience",
         };
-        importJWKMock.mockResolvedValueOnce(publicKey);
         jwtVerifyMock.mockResolvedValueOnce({
             payload: jwtPayload,
             protectedHeader: {} as JWTHeaderParameters,
@@ -124,35 +97,20 @@ describe("jwt-verifier", () => {
     });
 
     it("should throw an error when mandatory claim is missing in JWT payload", async () => {
-        const encodedJwt = Buffer.from("example.encoded.jwt");
-
-        (global.fetch as vi.Mock).mockResolvedValueOnce({
+        (global.fetch as Mock).mockResolvedValueOnce({
             headers: {
                 get: vi.fn().mockReturnValue("max-age=300"),
             },
-            json: vi.fn().mockResolvedValueOnce(encodedJwt),
+            json: vi.fn().mockResolvedValueOnce(MOCK_JWKS),
             status: 200,
             ok: true,
         });
 
-        vi.spyOn(global.Buffer, "from").mockReturnValueOnce(encodedJwt);
-        vi.spyOn(global.JSON, "parse").mockReturnValueOnce(signingPublicJwk);
-
-        const importJWKMock = importJWK as MockedFunction<typeof importJWK>;
-        const jwtVerifyMock = jwtVerify as MockedFunction<typeof jwtVerify>;
-
-        const mandatoryClaims = new Set(["iss", "sub"]);
-        const expectedClaimValues = new Map([
-            ["iss", "some-issuer"],
-            ["sub", "some-subject"],
-            ["aud", "some-audience"],
-        ]);
         const jwtPayload = {
             iss: "some-issuer",
             aud: "some-audience",
         };
 
-        importJWKMock.mockResolvedValueOnce(publicKey);
         jwtVerifyMock.mockResolvedValueOnce({
             payload: jwtPayload,
             protectedHeader: {} as JWTHeaderParameters,
@@ -169,14 +127,12 @@ describe("jwt-verifier", () => {
 
     it("should throw an error when it fails to import JWK", async () => {
         vi.spyOn(jose, "importJWK").mockRejectedValue(new Error("Failed to import JWK"));
-        vi.spyOn(global.JSON, "parse").mockReturnValueOnce("some-parsed-value");
-        const encodedJwt = Buffer.from("expect.jwt.value");
 
         (global.fetch as Mock).mockResolvedValueOnce({
             headers: {
                 get: vi.fn().mockReturnValue("max-age=300"),
             },
-            json: vi.fn().mockResolvedValueOnce(encodedJwt),
+            json: vi.fn().mockResolvedValueOnce(MOCK_JWKS),
             status: 200,
             ok: true,
         });
@@ -188,16 +144,12 @@ describe("jwt-verifier", () => {
 
     it("should throw an error when it fails to verify JWT", async () => {
         vi.spyOn(jose, "jwtVerify").mockRejectedValue(new Error("JWT verification failed with JWKS Endpoint"));
-        vi.spyOn(global.JSON, "parse").mockReturnValueOnce("some-parsed-value");
-        const encodedJwt = Buffer.from("expect.jwt.value");
-        const importJWKMock = importJWK as MockedFunction<typeof importJWK>;
-        importJWKMock.mockResolvedValueOnce(publicKey);
 
         (global.fetch as Mock).mockResolvedValueOnce({
             headers: {
                 get: vi.fn().mockReturnValue("max-age=300"),
             },
-            json: vi.fn().mockResolvedValueOnce(encodedJwt),
+            json: vi.fn().mockResolvedValueOnce(MOCK_JWKS),
             status: 200,
             ok: true,
         });
@@ -212,13 +164,11 @@ describe("jwt-verifier", () => {
     });
 
     it("should throw and log an error if JWT verification fails due to invalid public signing jwk", async () => {
-        const encodedJwt = Buffer.from("exampleEncodedJwt");
-
         (global.fetch as Mock).mockResolvedValueOnce({
             headers: {
                 get: vi.fn().mockReturnValue("max-age=300"),
             },
-            json: vi.fn().mockResolvedValueOnce(encodedJwt),
+            json: vi.fn().mockResolvedValueOnce(MOCK_JWKS),
             status: 200,
             ok: true,
         });
@@ -234,29 +184,14 @@ describe("jwt-verifier", () => {
     });
 
     it("should thrown and log an error if one of JWT verification Options is invalid", async () => {
-        const encodedJwt = Buffer.from("example.encoded.jwt");
-
         (global.fetch as Mock).mockResolvedValueOnce({
             headers: {
                 get: vi.fn().mockReturnValue("max-age=300"),
             },
-            json: vi.fn().mockResolvedValueOnce(encodedJwt),
+            json: vi.fn().mockResolvedValueOnce(MOCK_JWKS),
             status: 200,
             ok: true,
         });
-
-        vi.spyOn(global.Buffer, "from").mockReturnValueOnce(encodedJwt);
-        vi.spyOn(global.JSON, "parse").mockReturnValueOnce(signingPublicJwk);
-
-        const importJWKMock = importJWK as MockedFunction<typeof importJWK>;
-
-        const mandatoryClaims = new Set(["iss", "sub"]);
-        const expectedClaimValues = new Map([
-            ["iss", "some-issuer"],
-            ["sub", "some-subject"],
-            ["aud", "some-audience"],
-        ]);
-        importJWKMock.mockResolvedValueOnce(publicKey);
 
         await expect(jwtVerifier.verify(encodedJwt, mandatoryClaims, expectedClaimValues)).rejects.toThrowError();
 
@@ -267,41 +202,27 @@ describe("jwt-verifier", () => {
     });
 
     it("should throw an error when mandatory claims is empty", async () => {
-        const encodedJwt = Buffer.from("example.encoded.jwt");
-        vi.spyOn(global.Buffer, "from").mockReturnValueOnce(encodedJwt);
-        vi.spyOn(global.JSON, "parse").mockReturnValueOnce(signingPublicJwk);
-
         (global.fetch as Mock).mockResolvedValueOnce({
             headers: {
                 get: vi.fn().mockReturnValue("max-age=300"),
             },
-            json: vi.fn().mockResolvedValueOnce(encodedJwt),
+            json: vi.fn().mockResolvedValueOnce(MOCK_JWKS),
             status: 200,
             ok: true,
         });
 
-        const importJWKMock = importJWK as MockedFunction<typeof importJWK>;
-        const jwtVerifyMock = jwtVerify as MockedFunction<typeof jwtVerify>;
-
-        const mandatoryClaims = new Set([]);
-        const expectedClaimValues = new Map([
-            ["iss", "some-issuer"],
-            ["sub", "some-subject"],
-            ["aud", "some-audience"],
-        ]);
         const jwtPayload = {
             iss: "some-issuer",
             sub: "some-subject",
             aud: "some-audience",
         };
 
-        importJWKMock.mockResolvedValueOnce(publicKey);
         jwtVerifyMock.mockResolvedValueOnce({
             payload: jwtPayload,
             protectedHeader: {} as JWTHeaderParameters,
         } as unknown as Promise<jose.JWTVerifyResult & jose.ResolvedKey>);
 
-        await expect(jwtVerifier.verify(encodedJwt, mandatoryClaims, expectedClaimValues)).rejects.toThrowError();
+        await expect(jwtVerifier.verify(encodedJwt, new Set([]), expectedClaimValues)).rejects.toThrowError();
 
         expect(logger.error).toHaveBeenCalledWith(
             "JWT verification failed with JWKS Endpoint",
@@ -310,34 +231,21 @@ describe("jwt-verifier", () => {
     });
 
     it("should throw an error when mandatory claims is undefined", async () => {
-        const encodedJwt = Buffer.from("example.encoded.jwt");
-        vi.spyOn(global.Buffer, "from").mockReturnValueOnce(encodedJwt);
-        vi.spyOn(global.JSON, "parse").mockReturnValueOnce(signingPublicJwk);
-
         (global.fetch as Mock).mockResolvedValueOnce({
             headers: {
                 get: vi.fn().mockReturnValue("max-age=300"),
             },
-            json: vi.fn().mockResolvedValueOnce(encodedJwt),
+            json: vi.fn().mockResolvedValueOnce(MOCK_JWKS),
             status: 200,
             ok: true,
         });
 
-        const importJWKMock = importJWK as MockedFunction<typeof importJWK>;
-        const jwtVerifyMock = jwtVerify as MockedFunction<typeof jwtVerify>;
-
-        const expectedClaimValues = new Map([
-            ["iss", "some-issuer"],
-            ["sub", "some-subject"],
-            ["aud", "some-audience"],
-        ]);
         const jwtPayload = {
             iss: "some-issuer",
             sub: "some-subject",
             aud: "some-audience",
         };
 
-        importJWKMock.mockResolvedValueOnce(publicKey);
         jwtVerifyMock.mockResolvedValueOnce({
             payload: jwtPayload,
             protectedHeader: {} as JWTHeaderParameters,
@@ -597,7 +505,6 @@ describe("jwt-verifier", () => {
 
     describe("SessionRequestValidatorFactory", () => {
         let jwtVerifierFactory: JwtVerifierFactory;
-        vi.mocked(JwtVerifier);
         vi.mocked(JwtVerifier);
 
         beforeEach(() => {
