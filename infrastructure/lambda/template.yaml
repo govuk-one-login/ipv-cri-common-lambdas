@@ -299,7 +299,7 @@ Mappings:
       staging: https://test-resources.review-k.staging.account.gov.uk/.well-known/jwks.json
       integration: https://test-resources.review-k.integration.account.gov.uk/.well-known/jwks.json
     di-ipv-cri-dl-api:
-      dev: https://cri.core.stubs.account.gov.uk/.well-known/jwks.json
+      dev: https://test-resources.review-d.dev.account.gov.uk/.well-known/jwks.json
       build: https://cri.core.stubs.account.gov.uk/.well-known/jwks.json
       staging: https://cri.core.stubs.account.gov.uk/.well-known/jwks.json
       integration: https://cri.core.stubs.account.gov.uk/.well-known/jwks.json
@@ -723,6 +723,11 @@ Mappings:
       staging: "eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6ImtlMVRNRnFNb0Z5eHg1eXpOdFFRbGw0dk9yeHZUdFBKQ0huUzRqOHpoMlUiLCJ5IjoicURLX0g4QXpKS2FIbU1zaHg5TGp2LTB0ek5rV2EtSkVHUzJtZHRKUjFPQSJ9"
       integration: "eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IkJUUWdWQjU0RE9JcDU0eGRVSVg0SGtUX3pCdjZHdVdMV1RUTkdxMk15dEkiLCJ5IjoiTFFRamx5ZEtOMUhXZFJQcFBpalJObEJrbi1qaDgzZzBBUmIyNms2WVh1byJ9"
       production: "eyJrdHkiOiJFQyIsImNydiI6IlAtMjU2IiwieCI6IlVQdlU1TlBtRUxyV2lXU01WZkREN0c4dTNFSllyeXFQSVo0Nlc5TUFsUmMiLCJ5Ijoicjc3RjItS1BocHZUSUdFV2d0NVNtYXZTdkJVSENxV1V4RDZSR19GSkhWayJ9"
+
+  # anything not listed here uses the old core stub redirect
+  TestResourcesRedirectURIMapping:
+    di-ipv-cri-dl-api:
+      dev: "https://test-resources.review-d.dev.account.gov.uk/callback"
 
   IPVCoreStubAwsProdRedirectURIMapping:
     Environment:
@@ -2074,12 +2079,11 @@ Resources:
     Properties:
       Name: !Sub "/${AWS::StackName}/clients/ipv-core-stub-aws-prod/jwtAuthentication/redirectUri"
       Type: String
-      Value:
-        !FindInMap [
-          IPVCoreStubAwsProdRedirectURIMapping,
-          Environment,
-          !Ref "Environment",
-        ]
+      Value: !FindInMap
+        - TestResourcesRedirectURIMapping
+        - !Ref CriIdentifier
+        - !Ref Environment
+        - DefaultValue: !FindInMap [IPVCoreStubAwsProdRedirectURIMapping, Environment, !Ref "Environment"]
 
   IPVCoreStubAwsBuildRedirectURIParameter:
     Condition: IsStubEnvironment
@@ -2087,12 +2091,11 @@ Resources:
     Properties:
       Name: !Sub "/${AWS::StackName}/clients/ipv-core-stub-aws-build/jwtAuthentication/redirectUri"
       Type: String
-      Value:
-        !FindInMap [
-          IPVCoreStubAwsBuildRedirectURIMapping,
-          Environment,
-          !Ref "Environment",
-        ]
+      Value: !FindInMap
+        - TestResourcesRedirectURIMapping
+        - !Ref CriIdentifier
+        - !Ref Environment
+        - DefaultValue: !FindInMap [IPVCoreStubAwsBuildRedirectURIMapping, Environment, !Ref "Environment"]
 
   IPVCoreStubRedirectURIParameter:
     Condition: IsStubEnvironment
@@ -2100,12 +2103,11 @@ Resources:
     Properties:
       Name: !Sub "/${AWS::StackName}/clients/ipv-core-stub/jwtAuthentication/redirectUri"
       Type: String
-      Value:
-        !FindInMap [
-          IPVCoreStubRedirectURIMapping,
-          Environment,
-          !Ref "Environment",
-        ]
+      Value: !FindInMap
+        - TestResourcesRedirectURIMapping
+        - !Ref CriIdentifier
+        - !Ref Environment
+        - DefaultValue: !FindInMap [IPVCoreStubRedirectURIMapping, Environment, !Ref "Environment"]
 
   IPVCoreStubPreProdAwsBuildRedirectURIParameter:
     Condition: IsProdEnvironment
@@ -2644,7 +2646,11 @@ Resources:
     Properties:
       Name: !Sub "/${AWS::StackName}/clients/ipv-core-stub-aws-prod_3rdparty/jwtAuthentication/redirectUri"
       Type: String
-      Value: "https://cri-3rdparty.core.stubs.account.gov.uk/callback"
+      Value: !FindInMap
+        - TestResourcesRedirectURIMapping
+        - !Ref CriIdentifier
+        - !Ref Environment
+        - DefaultValue: "https://cri-3rdparty.core.stubs.account.gov.uk/callback"
 
   IPVCoreStubAwsProd3rdPartyAuthenticationAlgParameter:
     Condition: IsStubEnvironment
@@ -2688,7 +2694,11 @@ Resources:
     Properties:
       Name: !Sub "/${AWS::StackName}/clients/ipv-core-stub-aws-build_3rdparty/jwtAuthentication/redirectUri"
       Type: String
-      Value: "https://cri-3rdparty.core.build.stubs.account.gov.uk/callback"
+      Value: !FindInMap
+        - TestResourcesRedirectURIMapping
+        - !Ref CriIdentifier
+        - !Ref Environment
+        - DefaultValue: "https://cri-3rdparty.core.build.stubs.account.gov.uk/callback"
 
   IPVCoreStubAwsBuild3rdPartyAuthenticationAlgParameter:
     Condition: IsStubEnvironment
