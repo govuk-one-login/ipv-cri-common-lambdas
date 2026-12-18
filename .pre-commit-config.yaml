@@ -20,7 +20,7 @@ repos:
       - id: prettier
         types_or: ["javascript", "ts", "json"]
   - repo: https://github.com/aws-cloudformation/cfn-lint
-    rev: v1.27.0
+    rev: v1.57.1
     hooks:
       - id: cfn-lint
         files: .template\.ya?ml$
