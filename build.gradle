@@ -161,7 +161,7 @@ subprojects {
 				"uk.org.webcompere:system-stubs-core:${dependencyVersions.webcompere_version}",
 				"uk.org.webcompere:system-stubs-jupiter:${dependencyVersions.webcompere_version}"
 
-		pact_tests "au.com.dius.pact.provider:junit5:4.5.8",
+		pact_tests "au.com.dius.pact.provider:junit5:4.7.7",
 				"au.com.dius.pact:provider:4.5.8",
 				"software.amazon.awssdk:dynamodb:2.21.24"
 
